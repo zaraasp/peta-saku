@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Saku Mahasiswa President University</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet.js for interactive maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
+     
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #map {
+            height: 70vh;
+            border-radius: 0.75rem; /* rounded-xl */
+            z-index: 10;
+        }
+        .leaflet-popup-content-wrapper {
+            background-color: #1f2937; /* bg-gray-800 */
+            color: #f3f4f6; /* text-gray-200 */
+            border-radius: 0.5rem; /* rounded-lg */
+        }
+        .leaflet-popup-content {
+            margin: 1rem;
+        }
+        .leaflet-popup-tip {
+            background-color: #1f2937; /* bg-gray-800 */
+        }
+        .leaflet-control-zoom-in, .leaflet-control-zoom-out {
+            background-color: #374151 !important; /* bg-gray-700 */
+            color: #f3f4f6 !important; /* text-gray-200 */
+            border-radius: 0.5rem !important;
+        }
+        .leaflet-control-attribution a {
+            color: #9ca3af; /* text-gray-400 */
+        }
+        .custom-popup-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        .custom-popup-category {
+            font-size: 0.8rem;
+            background-color: #4b5563; /* bg-gray-600 */
+            color: #e5e7eb; /* text-gray-200 */
+            padding: 0.2rem 0.5rem;
+            border-radius: 1rem;
+            display: inline-block;
+            margin-bottom: 0.75rem;
+        }
+        .custom-popup-description {
+            margin-bottom: 1rem;
+        }
+        .custom-popup-link {
+            display: inline-block;
+            background-color: #3b82f6; /* bg-blue-500 */
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+        .custom-popup-link:hover {
+            background-color: #2563eb; /* bg-blue-600 */
+        }
+        .custom-div-icon {
+            transition: transform 0.2s ease-in-out;
+        }
+        .custom-div-icon:hover {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-4 sm:p-6 lg:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header Section -->
+        <header class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-blue-400">Peta Saku Mahasiswa</h1>
+            <p class="text-lg text-gray-300 mt-2">President University & Sekitarnya</p>
+        </header>
+
+        <!-- Filter Buttons Section -->
+        <div id="filter-container" class="flex flex-wrap justify-center gap-2 mb-6">
+            <!-- Filter buttons will be dynamically inserted here -->
+        </div>
+
+        <!-- Map Section -->
+        <div class="bg-gray-800 p-2 rounded-xl shadow-2xl shadow-blue-500/20">
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA LOKASI ---
+        const locations = [
+            // Kampus
+            { name: 'President University', category: 'Kampus', lat: -6.2918, lng: 107.1610, description: 'Titik pusat petualanganmu! Kampus tercinta.' },
+            
+            // Mall
+            { name: 'Living Plaza Jababeka', category: 'Mall', lat: -6.2890, lng: 107.1593, description: 'Mall terdekat dari kampus. Ada ACE Hardware, bioskop, dan banyak tempat makan.' },
+            { name: 'Mall Lippo Cikarang', category: 'Mall', lat: -6.3117, lng: 107.1505, description: 'Pilihan mall yang lebih besar dengan berbagai macam tenant dan supermarket.' },
+            { name: 'Citywalk Lippo Cikarang', category: 'Mall', lat: -6.3125, lng: 107.1527, description: 'Mall dengan konsep outdoor, banyak restoran dan kafe.' },
+
+            // Kafe
+            { name: 'Kopi Nako Jababeka', category: 'Kafe', lat: -6.2995, lng: 107.1628, description: 'Tempat populer untuk nongkrong dan nugas dengan desain yang instagramable.' },
+            { name: 'Starbucks Coffee - Rest Area KM 39', category: 'Kafe', lat: -6.3023, lng: 107.1357, description: 'Pilihan ngopi yang lebih tenang, sedikit lebih jauh dari kampus.' },
+            { name: 'Kopi Kenangan - Ruko Monaco', category: 'Kafe', lat: -6.3120, lng: 107.1519, description: 'Salah satu brand kopi lokal favorit untuk takeaway atau nongkrong.' },
+
+            // Tempat Makan
+            { name: 'Holycow! Steakhouse', category: 'Tempat Makan', lat: -6.3051, lng: 107.1578, description: 'Steakhouse premium untuk merayakan momen spesial atau saat ingin makan enak.' },
+            { name: 'Gubug Makan Mang Engking', category: 'Tempat Makan', lat: -6.3150, lng: 107.1558, description: 'Restoran Sunda dengan konsep saung di atas air. Cocok untuk makan bersama.' },
+            { name: 'McDonald\'s Jababeka', category: 'Tempat Makan', lat: -6.2980, lng: 107.1591, description: 'Restoran cepat saji 24 jam, pilihan praktis untuk makan kapan saja.' },
+            { name: 'Bebek Kaleyo Cikarang', category: 'Tempat Makan', lat: -6.3040, lng: 107.1580, description: 'Spesialis hidangan bebek yang populer dan selalu ramai.' },
+            { name: 'Yoshinoya Lippo Cikarang', category: 'Tempat Makan', lat: -6.3115, lng: 107.1510, description: 'Restoran beef bowl Jepang yang cepat, enak, dan terjangkau.' },
+            
+            // Hiburan & Wisata
+            { name: 'Q Billiard Cikarang', category: 'Biliar', lat: -6.3033, lng: 107.1582, description: 'Tempat main biliar yang asyik untuk melepas penat setelah kuliah.' },
+            { name: 'Galaxy Billiard', category: 'Biliar', lat: -6.3088, lng: 107.1534, description: 'Alternatif tempat bermain biliar bersama teman-teman.' },
+            { name: 'Waterboom Lippo Cikarang', category: 'Wisata', lat: -6.3155, lng: 107.1508, description: 'Tempat rekreasi air untuk bersenang-senang di akhir pekan.' },
+            { name: 'Taman Sehati', category: 'Wisata', lat: -6.2625, lng: 107.1495, description: 'Taman publik yang luas, cocok untuk olahraga pagi atau sekedar bersantai.' },
+            { name: 'CGV Cinemas Living Plaza', category: 'Wisata', lat: -6.2891, lng: 107.1594, description: 'Menonton film terbaru di bioskop yang nyaman dan dekat dari kampus.' },
+
+            // Kebutuhan
+            { name: 'Mr. DIY', category: 'DIY', lat: -6.2895, lng: 107.1590, description: 'Berlokasi di Living Plaza, tempat mencari segala macam perkakas dan barang unik.' },
+            { name: 'Farmer\'s Market Jababeka', category: 'Supermarket', lat: -6.2990, lng: 107.1585, description: 'Supermarket untuk belanja kebutuhan sehari-hari dan produk segar.' },
+
+            // Olahraga
+            { name: 'Jababeka Golf & Country Club', category: 'Olahraga', lat: -6.2845, lng: 107.1517, description: 'Lapangan golf luas dan fasilitas olahraga premium.' },
+            { name: 'Stadion Wibawa Mukti', category: 'Olahraga', lat: -6.2558, lng: 107.1485, description: 'Stadion besar untuk acara olahraga atau sekedar jogging di area luar.' },
+
+            // Kesehatan
+            { name: 'RS Permata Keluarga Jababeka', category: 'Kesehatan', lat: -6.2974, lng: 107.1648, description: 'Rumah sakit terdekat dari kampus untuk keperluan medis darurat.' },
+            { name: 'Siloam Hospitals Lippo Cikarang', category: 'Kesehatan', lat: -6.3195, lng: 107.1462, description: 'Rumah sakit dengan fasilitas lengkap di area Lippo Cikarang.' },
+        ];
+
+        // --- PENGATURAN PETA ---
+        const map = L.map('map').setView([-6.2918, 107.1610], 14); 
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        // --- IKON KUSTOM ---
+        const icons = {
+            'Kampus': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-blue-600 rounded-full shadow-lg border-2 border-white"><i class="fa-solid fa-graduation-cap text-white"></i></div>`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+            'Mall': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-purple-600 rounded-full shadow-lg"><i class="fa-solid fa-shopping-bag text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Biliar': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-green-600 rounded-full shadow-lg"><i class="fa-solid fa-bowling-ball text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'DIY': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-orange-500 rounded-full shadow-lg"><i class="fa-solid fa-wrench text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Wisata': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-teal-500 rounded-full shadow-lg"><i class="fa-solid fa-film text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Kafe': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-yellow-500 rounded-full shadow-lg"><i class="fa-solid fa-mug-hot text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Tempat Makan': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-red-600 rounded-full shadow-lg"><i class="fa-solid fa-utensils text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Olahraga': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-lime-600 rounded-full shadow-lg"><i class="fa-solid fa-futbol text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Supermarket': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-sky-600 rounded-full shadow-lg"><i class="fa-solid fa-cart-shopping text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+            'Kesehatan': L.divIcon({ className: 'custom-div-icon', html: `<div class="p-2 bg-rose-600 rounded-full shadow-lg"><i class="fa-solid fa-briefcase-medical text-white"></i></div>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
+        };
+
+        // --- FUNGSI & LOGIKA ---
+        const markerLayer = L.layerGroup().addTo(map);
+        let activeFilter = 'Semua';
+
+        function createPopupContent(location) {
+            return `
+                <div class="custom-popup">
+                    <h3 class="custom-popup-title">${location.name}</h3>
+                    <span class="custom-popup-category">${location.category}</span>
+                    <p class="custom-popup-description text-gray-400">${location.description}</p>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}" target="_blank" class="custom-popup-link">
+                        <i class="fa-solid fa-directions mr-2"></i>Arahkan
+                    </a>
+                </div>
+            `;
+        }
+        
+        function renderMarkers(category = 'Semua') {
+            markerLayer.clearLayers();
+            const locationsToRender = (category === 'Semua')
+                ? locations
+                : locations.filter(loc => loc.category === category);
+
+            locationsToRender.forEach(loc => {
+                const marker = L.marker([loc.lat, loc.lng], { icon: icons[loc.category] || icons['Wisata'] });
+                marker.bindPopup(createPopupContent(loc));
+                markerLayer.addLayer(marker);
+            });
+        }
+
+        function createFilterButtons() {
+            const filterContainer = document.getElementById('filter-container');
+            const categories = ['Semua', ...new Set(locations.map(loc => loc.category).filter(cat => cat !== 'Kampus'))];
+
+            categories.forEach(category => {
+                const button = document.createElement('button');
+                button.innerText = category;
+                button.dataset.category = category;
+                button.className = 'px-4 py-2 text-sm font-semibold rounded-full transition-all duration-300 transform hover:scale-105';
+
+                if (category === activeFilter) {
+                    button.classList.add('bg-blue-500', 'text-white', 'shadow-lg');
+                } else {
+                    button.classList.add('bg-gray-700', 'text-gray-300', 'hover:bg-gray-600');
+                }
+
+                button.onclick = () => {
+                    activeFilter = category;
+                    renderMarkers(category);
+                    updateButtonStyles();
+                };
+                filterContainer.appendChild(button);
+            });
+        }
+        
+        function updateButtonStyles() {
+            const buttons = document.querySelectorAll('#filter-container button');
+            buttons.forEach(btn => {
+                btn.classList.remove('bg-blue-500', 'text-white', 'shadow-lg', 'bg-gray-700', 'text-gray-300', 'hover:bg-gray-600');
+                if (btn.dataset.category === activeFilter) {
+                    btn.classList.add('bg-blue-500', 'text-white', 'shadow-lg');
+                } else {
+                    btn.classList.add('bg-gray-700', 'text-gray-300', 'hover:bg-gray-600');
+                }
+            });
+        }
+
+        // --- INISIALISASI ---
+        createFilterButtons();
+        renderMarkers();
+    </script>
+</body>
+</html>
+
